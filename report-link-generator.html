@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>卷丝专用多平台直达链接生成器</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --ink: #1c2434;
+    --muted: #667085;
+    --line: #e4e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff5ff;
+    --ok: #12805c;
+    --ok-soft: #e8f7f1;
+    --err: #c4323b;
+    --err-soft: #fdeeee;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 50px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); margin: 0; font-size: 13px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(20, 35, 70, .03); }
+  .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+  .tab { border: 0; background: transparent; padding: 10px 18px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .platforms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+  .plat { cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 12px 10px; text-align: center; font-weight: 600; transition: .15s; }
+  .plat small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .plat.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .plat.active small { color: var(--accent); opacity: .8; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  label.field { display: block; }
+  label.field span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  input, textarea { width: 100%; border: 1px solid #d6dce7; border-radius: 8px; padding: 9px 11px; font: inherit; color: var(--ink); background: #fff; outline: none; }
+  input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .1); }
+  textarea { resize: vertical; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  button.btn { border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; background: var(--accent); color: #fff; }
+  button.btn:hover { filter: brightness(.95); }
+  button.btn.ghost { background: #eef2f8; color: var(--ink); }
+  button.btn.sm { padding: 5px 10px; font-size: 12px; }
+  button.btn:disabled { opacity: .45; cursor: not-allowed; }
+  .out { margin-top: 18px; padding: 14px; border-radius: 10px; background: #f8fafd; border: 1px solid var(--line); }
+  .out-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .out-head strong { font-size: 13px; }
+  .linkbox { width: 100%; min-height: 68px; word-break: break-all; font-family: var(--mono); font-size: 12.5px; background: #fff; }
+  .kv { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { background: #eef2f8; border-radius: 6px; padding: 3px 9px; font-size: 12px; font-family: var(--mono); }
+  .alert { margin-top: 10px; padding: 8px 11px; border-radius: 8px; font-size: 12.5px; }
+  .alert.err { background: var(--err-soft); color: var(--err); }
+  .alert.ok { background: var(--ok-soft); color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; background: #f8fafd; white-space: nowrap; }
+  td.mono { font-family: var(--mono); word-break: break-all; }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .tag.bili { background: #e8f4ff; color: #1677c8; }
+  .tag.xhs { background: #ffedf0; color: #c92d4b; }
+  .tag.dy { background: #eef0f4; color: #2b3240; }
+  .tag.douban { background: #e9f5ea; color: #2c7a3f; }
+  .tablewrap { max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 12px; }
+  code { font-family: var(--mono); font-size: 12px; background: #eef2f8; padding: 1px 5px; border-radius: 4px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>卷丝专用多平台直达链接生成器</h1>
+      <p class="sub">只粘贴链接，自动提取 ID 并生成直达链接 ｜ 纯本地运算，不上传任何数据</p>
+    </div>
+    <span class="badge">只贴链接 · 自动提取</span>
+  </header>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-mode="single">单条生成</button>
+      <button class="tab" data-mode="batch">批量粘贴生成</button>
+    </div>
+
+    <!-- 单条模式 -->
+    <div id="singlePanel">
+      <div class="platforms" id="platforms">
+        <button class="plat active" data-plat="bili">B 站<small>视频链接 / BV号</small></button>
+        <button class="plat" data-plat="xhs">小红书<small>笔记完整链接</small></button>
+        <button class="plat" data-plat="dy">抖音<small>作品完整链接</small></button>
+        <button class="plat" data-plat="douban">豆瓣<small>小组 + 帖子链接</small></button>
+      </div>
+
+      <div id="formBili" class="pform">
+        <label class="field"><span>粘贴 B站视频链接（或 BV 号）</span>
+          <input id="biliUrl" placeholder="https://www.bilibili.com/video/BV17x411w7KC?spm_id_from=...">
+        </label>
+      </div>
+
+      <div id="formXhs" class="pform hidden">
+        <label class="field"><span>粘贴小红书笔记完整链接</span>
+          <input id="xhsUrl" placeholder="https://www.xiaohongshu.com/explore/...">
+        </label>
+        <div class="hint">复制到微信 → 在微信中打开 → 右上角「…」→「复制链接」，粘贴到这里即可自动提取笔记 ID。</div>
+      </div>
+
+      <div id="formDy" class="pform hidden">
+        <div class="grid">
+          <label class="field"><span>粘贴抖音作品完整链接</span>
+            <input id="dyUrl" placeholder="https://www.douyin.com/video/...">
+          </label>
+          <label class="field"><span>作者主页链接（可选，用于提取作者 ID）</span>
+            <input id="dyAuthor" placeholder="若作品链接不含作者数字 ID，可再贴作者链接">
+          </label>
+        </div>
+        <div class="hint">复制到微信 → 在微信中打开 → 右上角「…」→「复制链接」，粘贴到第一栏；若需补作者 ID，可再贴作者链接或数字作者 ID。</div>
+      </div>
+
+      <div id="formDouban" class="pform hidden">
+        <div class="grid">
+          <label class="field"><span>粘贴豆瓣小组链接</span>
+            <input id="dbGroupUrl" placeholder="https://www.douban.com/group/759762/">
+          </label>
+          <label class="field"><span>粘贴豆瓣帖子链接</span>
+            <input id="dbTopicUrl" placeholder="https://www.douban.com/group/topic/508802414/">
+          </label>
+        </div>
+        <div class="hint">分别从小组页和帖子页复制链接，自动提取 group_id 与 topic_id 拼出举报直达链接。</div>
+      </div>
+
+      <div class="row">
+        <button class="btn" id="genSingle">生成直达链接</button>
+        <button class="btn ghost" id="copySingle">复制结果</button>
+      </div>
+
+      <div class="out" id="singleOut">
+        <div class="out-head"><strong>生成的链接</strong></div>
+        <textarea class="linkbox" id="singleLink" readonly placeholder="粘贴链接后生成的直达链接会显示在这里"></textarea>
+        <div class="kv" id="singleKv"></div>
+        <div id="singleMsg"></div>
+      </div>
+    </div>
+
+    <!-- 批量模式 -->
+    <div id="batchPanel" class="hidden">
+      <div class="row" style="margin-top:0; justify-content:space-between;">
+        <span class="hint" style="margin:0">每行一条任务，只贴链接即可自动识别平台：B站 / 小红书 / 抖音贴完整链接；豆瓣贴「小组链接 + 帖子链接」；抖音可在作品链接后附加作者链接。</span>
+        <button class="btn ghost sm" id="fillDemo">填入示例数据</button>
+      </div>
+      <div style="margin-top:10px">
+        <textarea id="batchInput" rows="11" placeholder="https://www.bilibili.com/video/BV17x411w7KC&#10;https://www.xiaohongshu.com/explore/69d92381000000001e00eb38&#10;https://www.douyin.com/video/7718412455517907621 69967712927&#10;https://www.douban.com/group/759762/ https://www.douban.com/group/topic/508802414/"></textarea>
+      </div>
+      <div class="row">
+        <button class="btn" id="genBatch">批量生成</button>
+        <button class="btn ghost" id="copyAll" disabled>复制全部链接</button>
+        <button class="btn ghost" id="exportCsv" disabled>导出 CSV</button>
+        <button class="btn ghost" id="clearBatch">清空</button>
+      </div>
+      <div class="stats" id="batchStats"></div>
+      <div id="batchMsg"></div>
+      <div id="batchResult" class="hidden">
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>#</th><th>平台</th><th>原始输入</th><th>识别参数</th><th>直达链接</th><th>操作</th></tr></thead>
+            <tbody id="batchBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 现行（51 位）B站 BV/AV 算法，支持 15 位 AV 号
+const ALPHABET = "FcwAPNKTMug3GV5Lj7EJnHpWsx4tb8haYeviqBz6rkCy12mUSDQX9RdoZf";
+const XOR_CODE = 23442827791579n;
+const MAX_AID = 1n << 51n;
+const MASK_CODE = MAX_AID - 1n;
+const BASE = 58n;
+const ENC_MAP = [8, 7, 0, 5, 1, 3, 2, 4, 6];
+
+function av2bv(aidInput) {
+  let aid = BigInt(String(aidInput).trim().replace(/^av/i, ""));
+  if (aid <= 0n || aid >= MAX_AID) throw new Error("AV 号超出有效范围");
+  let tmp = (aid | MAX_AID) ^ XOR_CODE;
+  const b = Array(9).fill("");
+  for (const i of ENC_MAP) { b[i] = ALPHABET[Number(tmp % BASE)]; tmp /= BASE; }
+  return "BV1" + b.join("");
+}
+function bv2av(input) {
+  let bv = String(input).trim();
+  if (/^bv/i.test(bv)) bv = "BV" + bv.slice(2);
+  if (!/^BV1[0-9A-Za-z]{9}$/.test(bv)) throw new Error("未找到有效 BV 号");
+  const arr = bv.split("");
+  [arr[3], arr[9]] = [arr[9], arr[3]];
+  [arr[4], arr[7]] = [arr[7], arr[4]];
+  let tmp = 0n;
+  for (const ch of arr.slice(3)) {
+    const idx = ALPHABET.indexOf(ch);
+    if (idx < 0) throw new Error("BV 号含非法字符：" + ch);
+    tmp = tmp * BASE + BigInt(idx);
+  }
+  return ((tmp & MASK_CODE) ^ XOR_CODE).toString();
+}
+
+function biliLink(avid) { return "https://www.bilibili.com/appeal?avid=" + String(avid).trim(); }
+function xhsLink(noteId) {
+  return "xhsdiscover://rn/kuri/reportV4?report_source=note_detail_r10"
+    + "&report_source_id=" + noteId + "&report_type=note&report_target_id=" + noteId
+    + "&themeType=default&isUnicomKing=false";
+}
+function dyLink(objectId, secOwnerId = "", reportType = "images") {
+  let inner = "https://aweme.snssdk.com/falcon/douyin_falcon/report/?report_type=" + reportType
+    + "&object_id=" + objectId + "&enter_from=aweme_reflow&hide_nav_bar=1&should_full_screen=1";
+  if (secOwnerId) inner += "&sec_owner_id=" + secOwnerId;
+  return "snssdk1128://webview?refer=web&from=web_code_link&url=" + encodeURIComponent(inner)
+    + "&hide_nav_bar=1&should_full_screen=1&launch_h5_method=click_wap_rf_video_report&enter_from=aweme_reflow";
+}
+function doubanLink(groupId, topicId) {
+  return "douban://douban.com/group/" + groupId + "/report?topic_id=" + topicId + "&type=topic";
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const $ = id => document.getElementById(id);
+let currentPlat = "bili";
+let batchRows = [];
+
+function msg(el, text, kind = "err") { el.innerHTML = text ? '<div class="alert ' + kind + '">' + text + "</div>" : ""; }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const t = document.createElement("textarea");
+    t.value = text; document.body.appendChild(t); t.select();
+    const ok = document.execCommand("copy"); t.remove(); return ok;
+  }
+}
+
+// ---- 从链接中提取 ID ----
+function extractBili(s) {
+  if (/b23\.tv/i.test(s)) throw new Error("b23.tv 短链需先在微信/浏览器打开，再点「…」→「复制链接」获取完整链接");
+  const m = s.match(/(BV1[0-9A-Za-z]{9})/);
+  if (m) return { bvid: m[1], avid: bv2av(m[1]) };
+  const a = s.match(/(?:^|[^0-9A-Za-z])(?:av|AV)(\d{1,15})(?:[^0-9]|$)/) || s.match(/[?&](?:aid|avid)=(\d{1,15})/);
+  if (a) return { avid: a[1], bvid: av2bv(a[1]) };
+  if (/^BV1[0-9A-Za-z]{9}$/.test(s.trim())) { const bv = s.trim(); return { bvid: bv, avid: bv2av(bv) }; }
+  throw new Error("未在链接中找到 BV 号，请粘贴完整的 B站视频链接或 BV 号");
+}
+function extractXhs(s) {
+  if (/xhslink\.com/i.test(s)) throw new Error("小红书短链需先复制到微信打开，再点「…」→「复制链接」获取完整链接");
+  const m = s.match(/[0-9a-fA-F]{24}/);
+  if (!m) throw new Error("未在链接中找到 24 位笔记 ID，请粘贴微信内「…」→「复制链接」得到的完整链接");
+  return m[0].toLowerCase();
+}
+function extractDyOwner(s) {
+  if (!s) return "";
+  const q = s.match(/(?:sec_owner_id|owner_id|uid|user_id)=(\d{5,25})/);
+  if (q) return q[1];
+  const d = s.match(/\b(\d{6,25})\b/);
+  return d ? d[1] : "";
+}
+function extractDyId(s) {
+  if (/v\.douyin\.com/i.test(s)) throw new Error("抖音短链需先复制到微信打开，再点「…」→「复制链接」获取完整链接");
+  let m = s.match(/\/video\/(\d{8,25})/);
+  if (!m) m = s.match(/[?&](?:object_id|aweme_id)=(\d{8,25})/);
+  if (!m) m = s.match(/\b(\d{19})\b/);
+  if (!m) throw new Error("未在链接中找到作品 ID，请粘贴微信内「…」→「复制链接」得到的完整链接");
+  return m[1];
+}
+function extractDoubanGroup(s) {
+  const m = s.match(/\/group\/(\d+)/);
+  if (!m) throw new Error("小组链接不正确，应形如 https://www.douban.com/group/759762/");
+  return m[1];
+}
+function extractDoubanTopic(s) {
+  const m = s.match(/\/topic\/(\d+)/) || s.match(/[?&]topic_id=(\d+)/);
+  if (!m) throw new Error("帖子链接不正确，应形如 https://www.douban.com/group/topic/508802414/");
+  return m[1];
+}
+
+// ---- 单条模式 ----
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  const mode = t.dataset.mode;
+  $("singlePanel").classList.toggle("hidden", mode !== "single");
+  $("batchPanel").classList.toggle("hidden", mode !== "batch");
+});
+document.querySelectorAll(".plat").forEach(p => p.onclick = () => {
+  document.querySelectorAll(".plat").forEach(x => x.classList.remove("active"));
+  p.classList.add("active");
+  currentPlat = p.dataset.plat;
+  ["Bili", "Xhs", "Dy", "Douban"].forEach(n =>
+    $("form" + n).classList.toggle("hidden", n.toLowerCase() !== currentPlat));
+  $("singleLink").value = ""; $("singleKv").innerHTML = ""; msg($("singleMsg"), "");
+});
+
+$("genSingle").onclick = () => {
+  $("singleMsg").innerHTML = ""; $("singleKv").innerHTML = "";
+  try {
+    let link = "", kv = [];
+    if (currentPlat === "bili") {
+      const id = extractBili($("biliUrl").value);
+      link = biliLink(id.avid);
+      kv = ["BV: " + id.bvid, "AV: av" + id.avid];
+    } else if (currentPlat === "xhs") {
+      const noteId = extractXhs($("xhsUrl").value);
+      link = xhsLink(noteId);
+      kv = ["note_id: " + noteId];
+    } else if (currentPlat === "dy") {
+      const obj = extractDyId($("dyUrl").value);
+      const owner = extractDyOwner($("dyAuthor").value) || extractDyOwner($("dyUrl").value);
+      link = dyLink(obj, owner);
+      kv = ["object_id: " + obj, "sec_owner_id: " + (owner || "(未识别，可补作者链接)")];
+    } else {
+      const g = extractDoubanGroup($("dbGroupUrl").value);
+      const t = extractDoubanTopic($("dbTopicUrl").value);
+      link = doubanLink(g, t);
+      kv = ["group_id: " + g, "topic_id: " + t];
+    }
+    $("singleLink").value = link;
+    $("singleKv").innerHTML = kv.map(k => '<span class="chip">' + esc(k) + "</span>").join("");
+  } catch (e) { $("singleLink").value = ""; msg($("singleMsg"), e.message); }
+};
+$("copySingle").onclick = async () => {
+  const v = $("singleLink").value;
+  if (!v) return msg($("singleMsg"), "还没有可复制的链接");
+  msg($("singleMsg"), await copyText(v) ? "已复制到剪贴板" : "复制失败，请手动选中复制", "ok");
+};
+
+// ---- 批量模式：整行自动识别 ----
+const LABELS = { bili: "B站", xhs: "小红书", dy: "抖音", douban: "豆瓣" };
+function tag(plat) { return '<span class="tag ' + plat + '">' + LABELS[plat] + "</span>"; }
+
+function parseBatchLine(raw) {
+  let s = raw.trim();
+  if (!s) return null;
+  let force = null;
+  const pm = s.match(/^(bili|bilibili|xhs|xiaohongshu|dy|douyin|douban)\s*[:：](?!\/\/)\s*(.+)$/i);
+  if (pm) {
+    const k = pm[1].toLowerCase();
+    force = k.startsWith("bili") ? "bili" : k === "xhs" || k === "xiaohongshu" ? "xhs"
+      : k === "dy" || k === "douyin" ? "dy" : "douban";
+    s = pm[2].trim();
+  }
+  const parts = s.split(/[,，、\t|;； ]+/).filter(Boolean);
+
+  if (/b23\.tv|xhslink\.com|v\.douyin\.com/i.test(s))
+    throw new Error("检测到短链：请先在微信打开并点「…」→「复制链接」，粘贴完整链接");
+
+  // 已有 scheme 链接，直接还原/重建
+  if (/^xhsdiscover:\/\//i.test(s)) {
+    const m = s.match(/[?&]report_source_id=([0-9a-fA-F]{24})/);
+    if (!m) throw new Error("小红书 scheme 缺少笔记 ID");
+    const id = m[1].toLowerCase();
+    return { plat: "xhs", params: "note_id=" + id, link: xhsLink(id) };
+  }
+  if (/^snssdk1128:\/\//i.test(s)) {
+    const u = new URL(s);
+    const inner = new URL(u.searchParams.get("url") || "");
+    const obj = inner.searchParams.get("object_id");
+    const owner = inner.searchParams.get("sec_owner_id") || "";
+    const type = inner.searchParams.get("report_type") || "images";
+    if (!obj) throw new Error("抖音 scheme 缺少 object_id");
+    return { plat: "dy", params: "object_id=" + obj + (owner ? ", owner=" + owner : ""), link: dyLink(obj, owner, type) };
+  }
+  if (/^douban:\/\//i.test(s)) {
+    const m = s.match(/douban:\/\/douban\.com\/group\/(\d+)\/report\?topic_id=(\d+)/);
+    if (!m) throw new Error("豆瓣 scheme 格式不符");
+    return { plat: "douban", params: "group=" + m[1] + ", topic=" + m[2], link: doubanLink(m[1], m[2]) };
+  }
+
+  const isBili = /bilibili\.com/i.test(s) || /^BV1[0-9A-Za-z]{9}$/.test(s);
+  const isXhs = /xiaohongshu\.com/i.test(s) || /[0-9a-fA-F]{24}/.test(s);
+  const isDy = /douyin\.com|iesdouyin\.com/i.test(s) || /\b\d{19}\b/.test(s);
+  const isDouban = /douban\.com/i.test(s);
+  const hits = [isBili, isXhs, isDy, isDouban].filter(Boolean).length;
+
+  if (force === "bili" || (!force && isBili && hits === 1)) {
+    const id = extractBili(s);
+    return { plat: "bili", params: "BV=" + id.bvid + ", av=" + id.avid, link: biliLink(id.avid) };
+  }
+  if (force === "xhs" || (!force && isXhs && hits === 1)) {
+    const id = extractXhs(s);
+    return { plat: "xhs", params: "note_id=" + id, link: xhsLink(id) };
+  }
+  if (force === "dy" || (!force && isDy && hits === 1)) {
+    const workPart = parts.find(p => /\/video\/|object_id=|aweme_id=|\b\d{19}\b/i.test(p)) || parts[0];
+    const otherPart = parts.find(p => p !== workPart) || "";
+    const obj = extractDyId(workPart);
+    const owner = extractDyOwner(otherPart) || extractDyOwner(workPart);
+    return { plat: "dy", params: "object_id=" + obj + (owner ? ", owner=" + owner : ""), link: dyLink(obj, owner) };
+  }
+  if (force === "douban" || (!force && isDouban)) {
+    const gm = s.match(/\/group\/(\d+)/);
+    const tm = s.match(/\/topic\/(\d+)/) || s.match(/[?&]topic_id=(\d+)/);
+    if (!gm || !tm) throw new Error("豆瓣需要同时粘贴「小组链接 + 帖子链接」（空格或逗号隔开）");
+    return { plat: "douban", params: "group=" + gm[1] + ", topic=" + tm[1], link: doubanLink(gm[1], tm[1]) };
+  }
+  throw new Error("请粘贴完整链接：B站视频 / 小红书笔记 / 抖音作品 / 豆瓣「小组链接+帖子链接」");
+}
+
+$("fillDemo").onclick = () => {
+  $("batchInput").value = [
+    "https://www.bilibili.com/video/BV17x411w7KC?spm_id_from=333.1387.homepage.video_card.click",
+    "https://www.xiaohongshu.com/explore/69d92381000000001e00eb38?xsec_token=demo&xsec_source=pc_feed",
+    "https://www.xiaohongshu.com/explore/6b1e52d600000000120381d8?xsec_token=demo",
+    "https://www.xiaohongshu.com/explore/6b1f9067000000000d03012f?xsec_token=demo",
+    "https://www.douyin.com/video/7718412455517907621?previous_page=app_code_link 69967712927",
+    "https://www.douyin.com/video/7718017197772606971?previous_page=app_code_link 253336720770169",
+    "https://www.douyin.com/video/7715097557609789797?previous_page=app_code_link 60324270096",
+    "https://www.douyin.com/video/7718710603279727296?previous_page=app_code_link 60996917563",
+    "https://www.douban.com/group/759762/ https://www.douban.com/group/topic/508802414/",
+    "https://www.douban.com/group/759762/ https://www.douban.com/group/topic/506629663/"
+  ].join("\n");
+};
+$("clearBatch").onclick = () => {
+  $("batchInput").value = ""; $("batchBody").innerHTML = ""; $("batchStats").innerHTML = "";
+  $("batchResult").classList.add("hidden"); msg($("batchMsg"), "");
+  $("copyAll").disabled = true; $("exportCsv").disabled = true; batchRows = [];
+};
+$("genBatch").onclick = () => {
+  const lines = $("batchInput").value.split(/\r?\n/);
+  batchRows = []; let fails = 0;
+  const html = [];
+  lines.forEach((line, i) => {
+    if (!line.trim()) return;
+    try {
+      const r = parseBatchLine(line);
+      if (!r) return;
+      batchRows.push(r);
+      html.push("<tr><td>" + batchRows.length + "</td><td>" + tag(r.plat) + "</td>"
+        + '<td class="mono">' + esc(line.trim()) + "</td>"
+        + '<td class="mono">' + esc(r.params) + "</td>"
+        + '<td class="mono">' + esc(r.link) + "</td>"
+        + '<td><button class="btn ghost sm" data-copy="' + (batchRows.length - 1) + '">复制</button></td></tr>');
+    } catch (e) {
+      fails++;
+      html.push('<tr style="background:var(--err-soft)"><td>' + (i + 1) + "</td><td>失败</td>"
+        + '<td class="mono">' + esc(line.trim()) + "</td><td colspan='3' style='color:var(--err)'>" + esc(e.message) + "</td></tr>");
+    }
+  });
+  $("batchBody").innerHTML = html.join("");
+  $("batchResult").classList.toggle("hidden", html.length === 0);
+  $("batchStats").innerHTML = "<span>成功 <strong>" + batchRows.length + "</strong> 条</span><span>失败 <strong>" + fails + "</strong> 条</span>";
+  $("copyAll").disabled = batchRows.length === 0;
+  $("exportCsv").disabled = batchRows.length === 0;
+  msg($("batchMsg"), "");
+  $("batchBody").querySelectorAll("button[data-copy]").forEach(btn => {
+    btn.onclick = async () => {
+      const ok = await copyText(batchRows[Number(btn.dataset.copy)].link);
+      btn.textContent = ok ? "已复制" : "失败";
+      setTimeout(() => btn.textContent = "复制", 1200);
+    };
+  });
+};
+$("copyAll").onclick = async () => {
+  const ok = await copyText(batchRows.map(r => r.link).join("\n"));
+  msg($("batchMsg"), ok ? "已复制全部 " + batchRows.length + " 条链接（每行一条）" : "复制失败，请手动复制", "ok");
+};
+$("exportCsv").onclick = () => {
+  const lines = [["platform", "params", "link"].join(",")]
+    .concat(batchRows.map(r => [LABELS[r.plat], r.params, r.link].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "report_links.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+</script>
+</body>
+</html>
